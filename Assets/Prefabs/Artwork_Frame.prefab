@@ -234,6 +234,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1727561545182136056}
+  - component: {fileID: 2360357192947918261}
   m_Layer: 0
   m_Name: Artwork_Frame
   m_TagString: Untagged
@@ -258,3 +259,18 @@ Transform:
   - {fileID: 1718347310436630748}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2360357192947918261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8370583891076964296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb4884aa0745fd143adfb3cfb6af4b3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArtworkInfo
+  title: Untitled
+  artist: Unknown
+  description: 
