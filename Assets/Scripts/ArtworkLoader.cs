@@ -54,10 +54,12 @@ public class ArtworkLoader : MonoBehaviour
             Transform picture = frame.Find("Picture");
             if (tex == null || picture == null) continue;
 
-            var mat = picture.GetComponent<Renderer>().material;
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (unlit == null) unlit = Shader.Find("Unlit/Texture");
+            var mat = new Material(unlit);
             mat.mainTexture = tex;
-            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
-            mat.color = Color.white;
+            mat.color = new Color(0.96f, 0.96f, 0.96f);
+            picture.GetComponent<Renderer>().material = mat;
 
             // keep the painting's real proportions
             float aspect = (float)tex.width / tex.height;

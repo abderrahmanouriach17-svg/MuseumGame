@@ -1,80 +1,72 @@
 using System.Collections;
-using System.Collections.Generic;
-using System.Text;
+using TMPro;
 using UnityEngine;
 
 public class ArtworkPlacards : MonoBehaviour
 {
-    public float paperWidth = 1.0f;
-    public float paperHeight = 1.1f;
-    public float offsetX = 1.75f;
-    public float offsetY = -0.15f;
-    public float offsetZ = 0.1f;
+    public float cardWidth = 1.3f;
+    public float cardHeight = 1.7f;
+    public float cardOffsetX = 2.0f;
+    public float cardOffsetY = -0.2f;
+    public float zOffset = 0.06f;
+    public float titleHeight = 1.15f;
+
+    Shader unlit;
 
     IEnumerator Start()
     {
         yield return null; // wait for ArtworkLoader to fill the data
-        var texts = new List<TextMesh>();
+        unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        if (unlit == null) unlit = Shader.Find("Unlit/Color");
+
         foreach (var info in FindObjectsByType<ArtworkInfo>(FindObjectsSortMode.None))
-            texts.Add(Build(info));
-        yield return null;
-        yield return null;
-        foreach (var t in texts) Fit(t);
+            Build(info);
     }
 
-    TextMesh Build(ArtworkInfo info)
+    void Build(ArtworkInfo info)
     {
-        Transform frame = info.transform;
+        Transform f = info.transform;
 
-        GameObject paper = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        paper.name = "Placard";
-        Destroy(paper.GetComponent<Collider>());
-        paper.transform.SetParent(frame, false);
-        paper.transform.localPosition = new Vector3(offsetX, offsetY, offsetZ);
-        paper.transform.localScale = new Vector3(paperWidth, paperHeight, 1f);
-        paper.GetComponent<Renderer>().material.color = new Color(0.96f, 0.93f, 0.85f);
+        // Title above the painting
+        MakeQuad(f, "TitlePlate", new Vector3(0f, titleHeight, zOffset), new Vector2(2.6f, 0.42f), new Color(0.10f, 0.09f, 0.08f));
+        MakeText(f, "TitleText", info.title, new Vector3(0f, titleHeight, zOffset - 0.012f),
+                 new Vector2(2.45f, 0.34f), new Color(0.97f, 0.84f, 0.45f), FontStyles.Bold, TextAlignmentOptions.Center, 0.4f, 3f);
 
-        GameObject textGO = new GameObject("PlacardText");
-        textGO.transform.SetParent(frame, false);
-        textGO.transform.localPosition = new Vector3(
-            offsetX - paperWidth / 2f + 0.07f,
-            offsetY + paperHeight / 2f - 0.07f,
-            offsetZ - 0.01f);
-
-        TextMesh tm = textGO.AddComponent<TextMesh>();
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        tm.font = font;
-        textGO.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-        tm.anchor = TextAnchor.UpperLeft;
-        tm.alignment = TextAlignment.Left;
-        tm.fontSize = 64;
-        tm.characterSize = 0.02f;
-        tm.color = new Color(0.12f, 0.10f, 0.08f);
-        tm.text = "<b>" + Wrap(info.title, 18) + "</b>\n" + Wrap(info.artist, 24) + "\n\n" + Wrap(info.description, 26);
-        return tm;
+        // Paper card beside the painting
+        MakeQuad(f, "CardBorder", new Vector3(cardOffsetX, cardOffsetY, zOffset), new Vector2(cardWidth + 0.08f, cardHeight + 0.08f), new Color(0.25f, 0.18f, 0.12f));
+        MakeQuad(f, "Card", new Vector3(cardOffsetX, cardOffsetY, zOffset - 0.006f), new Vector2(cardWidth, cardHeight), new Color(0.98f, 0.96f, 0.90f));
+        MakeText(f, "CardText", "<size=115%><b>" + info.artist + "</b></size>\n\n" + info.description,
+                 new Vector3(cardOffsetX, cardOffsetY, zOffset - 0.014f),
+                 new Vector2(cardWidth - 0.16f, cardHeight - 0.16f), new Color(0.07f, 0.06f, 0.05f), FontStyles.Normal, TextAlignmentOptions.TopLeft, 0.5f, 2.2f);
     }
 
-    void Fit(TextMesh tm)
+    void MakeQuad(Transform parent, string name, Vector3 localPos, Vector2 size, Color color)
     {
-        if (tm == null) return;
-        Vector3 size = tm.GetComponent<Renderer>().localBounds.size;
-        if (size.x < 0.0001f || size.y < 0.0001f) return;
-        float k = Mathf.Min((paperWidth - 0.14f) / size.x, (paperHeight - 0.14f) / size.y);
-        tm.transform.localScale = Vector3.one * k;
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        q.name = name;
+        Destroy(q.GetComponent<Collider>());
+        q.transform.SetParent(parent, false);
+        q.transform.localPosition = localPos;
+        q.transform.localScale = new Vector3(size.x, size.y, 1f);
+        var m = new Material(unlit);
+        m.color = color;
+        q.GetComponent<Renderer>().material = m;
     }
 
-    static string Wrap(string s, int width)
+    void MakeText(Transform parent, string name, string text, Vector3 localPos, Vector2 size, Color color,
+                  FontStyles style, TextAlignmentOptions align, float minSize, float maxSize)
     {
-        if (string.IsNullOrEmpty(s)) return "";
-        var sb = new StringBuilder();
-        int line = 0;
-        foreach (var word in s.Split(' '))
-        {
-            if (line > 0 && line + word.Length > width) { sb.Append('\n'); line = 0; }
-            else if (line > 0) { sb.Append(' '); line++; }
-            sb.Append(word);
-            line += word.Length;
-        }
-        return sb.ToString();
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        var t = go.AddComponent<TextMeshPro>();
+        t.rectTransform.sizeDelta = size;
+        t.text = text;
+        t.color = color;
+        t.fontStyle = style;
+        t.alignment = align;
+        t.enableAutoSizing = true;
+        t.fontSizeMin = minSize;
+        t.fontSizeMax = maxSize;
     }
 }

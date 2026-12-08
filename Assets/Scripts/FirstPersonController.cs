@@ -14,6 +14,7 @@ public class FirstPersonController : MonoBehaviour
     public Transform cameraTransform;
 
     CharacterController controller;
+    ArtworkPlacer placer;
     float pitch;
     float verticalVelocity;
     Vector3 currentMove;
@@ -21,6 +22,7 @@ public class FirstPersonController : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        placer = FindFirstObjectByType<ArtworkPlacer>();
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
         cameraTransform.localPosition = new Vector3(0f, 1.6f, 0f);
         var cam = cameraTransform.GetComponent<Camera>();
@@ -65,13 +67,20 @@ public class FirstPersonController : MonoBehaviour
         move.y = verticalVelocity;
         controller.Move(move * Time.deltaTime);
 
-        // Stay in front of the paintings
+        // Stay in front of the paintings, except in the entrance gap
         Vector3 p = transform.position;
         Vector2 flat = new Vector2(p.x, p.z);
-        if (flat.magnitude > MaxRadius)
+        float r = flat.magnitude;
+        if (r > MaxRadius && r < 15.3f)
         {
-            Vector2 target2 = flat.normalized * MaxRadius;
-            controller.Move(new Vector3(target2.x - p.x, 0f, target2.y - p.z));
+            float entrance = placer != null ? placer.entranceAngle : 180f;
+            float half = (placer != null ? placer.entranceWidth : 40f) / 2f + 10f;
+            float angle = Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
+            if (Mathf.Abs(Mathf.DeltaAngle(angle, entrance)) > half)
+            {
+                Vector2 t = flat.normalized * MaxRadius;
+                controller.Move(new Vector3(t.x - p.x, 0f, t.y - p.z));
+            }
         }
     }
 }
